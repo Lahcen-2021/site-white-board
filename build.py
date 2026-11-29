@@ -495,13 +495,29 @@ def analytics(a):
     board page tidies its address bar right after loading and would otherwise drop
     the utm_ tags before gtag.js reads them. sw_track() is the one function the
     site and the board call for events."""
-    if not getattr(a, "ga4", ""):
+    gtm, ga4 = getattr(a, "gtm", ""), getattr(a, "ga4", "")
+    if not gtm and not ga4:
         return '<script>window.sw_track=function(){};</script>\n'
-    gid = e(a.ga4)
     deny = json.dumps({"ad_storage": "denied", "ad_user_data": "denied", "ad_personalization": "denied",
                        "analytics_storage": "denied", "region": CONSENT_REGIONS, "wait_for_update": 500})
     allow = json.dumps({"ad_storage": "granted", "ad_user_data": "granted", "ad_personalization": "granted",
                         "analytics_storage": "granted"})
+    if gtm:
+        # Google Tag Manager: consent defaults first, then the container. GA4 itself is
+        # set up inside GTM. original_location keeps the utm_ tags for the GA4 tag's
+        # page_location field, since the board page tidies its address bar on load.
+        # Events reach GTM as {event: 'open_board', ...} pushes (Custom Event triggers).
+        gid = e(gtm)
+        return (f"<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments)}}"
+                f"gtag('consent','default',{deny});gtag('consent','default',{allow});"
+                f"dataLayer.push({{original_location:location.href,page_lang:document.documentElement.lang||'en'}});"
+                f"window.sw_track=function(n,p){{var o={{event:n,page_lang:document.documentElement.lang||'en'}};"
+                f"for(var k in p||{{}})o[k]=p[k];dataLayer.push(o)}};"
+                f"(function(w,d,s,l,i){{w[l]=w[l]||[];w[l].push({{'gtm.start':new Date().getTime(),event:'gtm.js'}});"
+                f"var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;"
+                f"j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);"
+                f"}})(window,document,'script','dataLayer','{gid}');</script>\n")
+    gid = e(ga4)
     return (f'<script async src="https://www.googletagmanager.com/gtag/js?id={gid}"></script>\n'
             f"<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments)}}"
             f"gtag('consent','default',{deny});gtag('consent','default',{allow});"
@@ -702,7 +718,7 @@ def doc(a, lang, page, title, body):
 def privacy_items(a, lang):
     """Privacy sections, with an Analytics section after Advertising when GA4 is on."""
     items = list(L[lang]["privacy_s"])
-    if getattr(a, "ga4", ""):
+    if getattr(a, "ga4", "") or getattr(a, "gtm", ""):
         old, new = COOKIES_FIRST[lang]
         items = [(h, p.replace(old, new)) for h, p in items]
         items.insert(2, ANALYTICS_PRIVACY[lang])
@@ -1008,10 +1024,14 @@ def main():
     ap.add_argument("--price", default="")
     ap.add_argument("--free", type=int, default=3, help="boards on the free plan")
     ap.add_argument("--ga4", default="", help="Google Analytics 4 measurement id, e.g. G-ABC123XYZ9 (off when empty)")
+    ap.add_argument("--gtm", default="", help="Google Tag Manager container id, e.g. GTM-ABC1234; replaces --ga4 (set GA4 up inside GTM)")
     ap.add_argument("--pinterest", default="e997d8f6ed03db332fb2cfea8dcee051",
                     help="Pinterest p:domain_verify token for claiming the site")
     a = ap.parse_args()
     a.domain = a.domain.rstrip("/")
+    if a.gtm and a.ga4:
+        print("Both --gtm and --ga4 given: using GTM only, so visits are not counted twice. Add GA4 inside GTM.")
+        a.ga4 = ""
     if not a.email:
         a.email = "contact@" + re.sub(r"^www\.", "", urlparse(a.domain).hostname or "example.com")
 
@@ -1033,7 +1053,7 @@ def main():
         shutil.copy(f, DIST / "assets/og" / f.name)
     cfg = {"adsenseClient": a.adsense, "adSlots": {"top": a.slot_top, "middle": a.slot_middle, "bottom": a.slot_bottom},
            "proCheckoutUrl": a.checkout, "licenseValidateUrl": a.validate, "proPrice": a.price,
-           "freeBoardLimit": a.free, "contactEmail": a.email, "ga4": a.ga4}
+           "freeBoardLimit": a.free, "contactEmail": a.email, "ga4": a.ga4, "gtm": a.gtm}
     (DIST / "assets/config.js").write_text("window.FELT_CONFIG=" + json.dumps(cfg, ensure_ascii=False, indent=2) + ";\n", encoding="utf8")
     app = (SRC / "app.html").read_text(encoding="utf8")
     for lang in LANGS:

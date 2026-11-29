@@ -29,7 +29,8 @@ Optional settings (add them when you have them, then rebuild and re-upload):
     --validate https://...               licence check address (see below)
     --price "$4 / month"                 price text shown next to Pro
     --free 3                             number of boards on the free plan
-    --ga4 G-XXXXXXXXXX                   turns on Google Analytics 4 (see below)
+    --gtm GTM-MQXWNHHN                   loads Google Tag Manager (see below)
+    --ga4 G-XXXXXXXXXX                   Google Analytics 4 directly, without GTM
 
 The same values end up in `dist/assets/config.js`, which you can also edit by hand.
 
@@ -57,9 +58,16 @@ The same values end up in `dist/assets/config.js`, which you can also edit by ha
 - In GA4 Admin, mark `export_png` and `pro_click` as key events and add
   `cta_location`, `page_lang`, `plan` and `method` as event-scoped custom dimensions.
 
-Build with all current settings:
+Build with all current settings (GTM; GA4 is configured inside GTM):
 
-    python build.py --adsense ca-pub-4739920521831914 --ga4 G-XXXXXXXXXX
+    python build.py --adsense ca-pub-4739920521831914 --gtm GTM-MQXWNHHN
+
+With `--gtm`, the same consent defaults load first, then the container. Events
+arrive in the dataLayer as `{event: 'export_png', page_lang, ...}`, so each needs a
+Custom Event trigger in GTM. The first push holds `original_location` (the address
+with its utm_ tags); use it as the `page_location` field of the Google tag, because
+the board page removes the tags from the address bar right after loading.
+If both `--gtm` and `--ga4` are given, only GTM is used.
 
 ## Share images
 

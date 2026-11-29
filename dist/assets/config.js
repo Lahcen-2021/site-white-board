@@ -10,5 +10,6 @@ window.FELT_CONFIG={
   "proPrice": "",
   "freeBoardLimit": 3,
   "contactEmail": "contact@sitewhiteboard.com",
-  "ga4": ""
+  "ga4": "",
+  "gtm": "GTM-MQXWNHHN"
 };
