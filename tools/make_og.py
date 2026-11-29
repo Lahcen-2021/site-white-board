@@ -27,7 +27,7 @@ TEXT = {
     "en": dict(dir="ltr", brand="SiteWhiteboard", h1="Free online whiteboard.", h2="No sign-up.",
                sub="Draw, sticky notes, shapes, PNG export. Saved on your device.",
                notes=["Exam plan", "Read ch. 3", "Practice tests", "Mind map", "Revise"]),
-    "fr": dict(dir="ltr", brand="SiteTableauBlanc", h1="Tableau blanc en ligne gratuit.", h2="Sans inscription.",
+    "fr": dict(dir="ltr", brand="SiteWhiteboard", h1="Tableau blanc en ligne gratuit.", h2="Sans inscription.",
                sub="Dessin, post-it, formes, export PNG. Enregistré sur votre appareil.",
                notes=["Révisions", "Chapitre 3", "Exercices", "Carte mentale", "Réviser"]),
     "ar": dict(dir="rtl", brand="موقع اللوحة البيضاء", h1="سبورة بيضاء مجانية على الإنترنت.", h2="بدون تسجيل.",

@@ -202,7 +202,7 @@ PAGE = {
   ab_story=["Big design tools are great for big projects. But most of the time you just need to sketch an idea, explain a lesson or draw a quick diagram.",
             "SiteWhiteboard is made for those moments: markers, sticky notes, shapes and arrows on an endless board, on your phone, tablet or computer."],
   ab_contact_h="Talk to us", ab_contact="Questions, bugs or ideas? We read every message."),
-"fr": dict(brand="SiteTableauBlanc", top="Retour en haut", product="Produit", company="Société", contact="Contact", lang_label="Langue",
+"fr": dict(brand="SiteWhiteboard", top="Retour en haut", product="Produit", company="Société", contact="Contact", lang_label="Langue",
   ab_eyebrow="Qui sommes-nous", ab_lead="Un tableau blanc qui s’ouvre en un clic. Sans compte, sans installation, et vos tableaux restent chez vous.",
   ab_vals=[("Gratuit", "Tous les outils de dessin sont gratuits. Les publicités sur les pages du site le financent."),
            ("Privé par conception", "Les tableaux sont enregistrés dans votre navigateur. Ils ne vont jamais sur nos serveurs."),
