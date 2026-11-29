@@ -24,6 +24,29 @@ USE_CASES = {
     "ar": [("teachers", "للمعلمين"), ("mindmap", "خريطة ذهنية"), ("kids", "للأطفال")],
 }
 USE_CASES_H = {"en": "Use cases", "fr": "Usages", "ar": "الاستعمالات"}
+# Each blog article points to the landing page closest to its topic (by the article's 'key').
+POST_HUB = {
+    "best-free-online-whiteboard-tools-2026": "teachers", "creative-whiteboard-brainstorming-ideas": "mindmap",
+    "how-to-draw-a-flowchart-online": "mindmap", "how-to-make-a-mind-map-online": "mindmap",
+    "how-to-use-online-whiteboard-for-teaching": "teachers", "interactive-whiteboard-classroom-projector-tv": "teachers",
+    "kanban-board-project-planning-whiteboard": "mindmap", "online-whiteboard-for-tutoring": "teachers",
+    "sitewhiteboard-vs-miro-vs-mural": "teachers", "sticky-notes-retrospective-affinity-mapping": "mindmap",
+    "study-techniques-whiteboard": "mindmap", "teach-math-with-online-whiteboard": "teachers",
+    "what-is-a-digital-whiteboard": "teachers", "whiteboard-for-kids-activities": "kids",
+    "whiteboard-on-screen-video-calls": "teachers",
+}
+# The sentence that introduces that link, then the link text, per language and page.
+HUB_LINE = {
+    "en": {"teachers": ("Teaching with it?", "See how SiteWhiteboard works as a free whiteboard for teachers"),
+           "mindmap": ("Want to map your ideas?", "Use the free mind map maker, no sign-up"),
+           "kids": ("Drawing with children?", "Open the simple whiteboard for kids")},
+    "fr": {"teachers": ("Vous enseignez ?", "Découvrez le tableau blanc gratuit pour les enseignants"),
+           "mindmap": ("Envie d’organiser vos idées ?", "Faites une carte mentale en ligne, sans inscription"),
+           "kids": ("Vous dessinez avec des enfants ?", "Ouvrez l’ardoise en ligne pour les enfants")},
+    "ar": {"teachers": ("هل تستعملها في التدريس؟", "اكتشف السبورة الإلكترونية المجانية للمعلمين"),
+           "mindmap": ("تريد ترتيب أفكارك؟", "اصنع خريطة ذهنية أونلاين بدون تسجيل"),
+           "kids": ("ترسم مع الأطفال؟", "افتح السبورة البسيطة للأطفال")},
+}
 USE_PATHS = {}  # {lang: {key: path}}, filled in main() before any page is written
 
 L = {
@@ -656,7 +679,9 @@ def landing(a, lang):
     price_head = d["price_h"] if a.checkout else d["price_h_free"]
     faq = "".join(f"<details><summary>{e(q)}</summary><p>{e(r)}</p></details>" for q, r in d["faq"])
     what = "".join(f"<p>{e(p)}</p>" for p in d["what"])
-    who = "".join(f'<li style="--c:var(--m-{c})"><h3>{e(t)}</h3><p>{e(p)}</p></li>' for (t, p), c in zip(d["who"], ["blue", "green", "amber"]))
+    hubs = [USE_PATHS.get(lang, {}).get(k) for k in ("teachers", "mindmap", None)]
+    who = "".join(f'<li style="--c:var(--m-{c})"><h3>{f"<a href={chr(34)}{h}{chr(34)}>{e(t)}</a>" if h else e(t)}</h3><p>{e(p)}</p></li>'
+                  for (t, p), c, h in zip(d["who"], ["blue", "green", "amber"], hubs))
     caps = "".join(f'<button class="cap" data-c="{c}" style="background:var(--m-{c})" aria-pressed="{"true" if c == "blue" else "false"}" aria-label="{c}"></button>' for c in CAPS)
     ld = json.dumps({"@context": "https://schema.org", "@graph": [
         {"@type": "WebSite", "@id": a.domain + "/#site", "name": "SiteWhiteboard", "alternateName": d["brand"], "url": a.domain + "/", "inLanguage": LANGS},
@@ -1053,6 +1078,15 @@ def use_page(a, lang, p, alt_paths):
     return out
 
 
+def hub_line(lang, p):
+    k = POST_HUB.get(p["key"])
+    path = USE_PATHS.get(lang, {}).get(k)
+    if not path:
+        return ""
+    q, t = HUB_LINE[lang][k]
+    return f'<p class="hubline"><strong>{e(q)}</strong> <a href="{path}">{e(t)}</a>.</p>\n'
+
+
 def blog_post(a, lang, p, posts, alt_paths):
     d = L[lang]
     link = a.domain + blog_url(lang, p["slug"])
@@ -1081,7 +1115,7 @@ def blog_post(a, lang, p, posts, alt_paths):
 </div></header>
 <div class="wrap prose">
 {md(p['body'])}
-<aside class="trynote"><h2>{e(d['try_h'])}</h2><p>{e(d['try_p'])}</p><a class="cta" href="{board(lang)}">{e(d['open'])}{ARROW}</a></aside>
+{hub_line(lang, p)}<aside class="trynote"><h2>{e(d['try_h'])}</h2><p>{e(d['try_p'])}</p><a class="cta" href="{board(lang)}">{e(d['open'])}{ARROW}</a></aside>
 </div>
 </article>
 {ad(lang, 'bottom')}<section class="related"><div class="wrap">
