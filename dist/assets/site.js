@@ -4,7 +4,7 @@ var C=window.FELT_CONFIG||{},pro=null;
 try{pro=JSON.parse(localStorage.getItem('fb:pro')||'null')}catch(e){}
 
 /* ads: loaded only when an AdSense client id is configured and Pro is not active */
-if(C.adsenseClient&&!pro){
+if(C.adsenseClient&&!pro&&!document.documentElement.hasAttribute('data-noads')){
   var s=document.createElement('script');s.async=true;s.crossOrigin='anonymous';
   s.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+encodeURIComponent(C.adsenseClient);
   document.head.appendChild(s);

@@ -15,6 +15,16 @@ SRC, DIST = ROOT / "src", ROOT / "dist"
 LANGS = ["en", "fr", "ar"]
 UPDATED = {"en": "20 November 2026", "fr": "20 novembre 2026", "ar": "20 نوفمبر 2026"}
 BLOG_DIR = ROOT / "content" / "blog"
+# use-case landing pages: content/pages/<lang>/<slug>.md, tied across languages by 'key'
+PAGES_DIR = ROOT / "content" / "pages"
+# short names for the footer links to those pages, in display order
+USE_CASES = {
+    "en": [("teachers", "For teachers"), ("mindmap", "Mind map maker"), ("kids", "For kids")],
+    "fr": [("teachers", "Pour les enseignants"), ("mindmap", "Carte mentale"), ("kids", "Pour les enfants")],
+    "ar": [("teachers", "للمعلمين"), ("mindmap", "خريطة ذهنية"), ("kids", "للأطفال")],
+}
+USE_CASES_H = {"en": "Use cases", "fr": "Usages", "ar": "الاستعمالات"}
+USE_PATHS = {}  # {lang: {key: path}}, filled in main() before any page is written
 
 L = {
 "en": dict(
@@ -601,6 +611,11 @@ def lang_toggle(lang, page, alt_paths=None):
             f'<div class="menu">{items}</div></details>')
 
 
+def use_col(lang):
+    links = "".join(f'<a href="{USE_PATHS[lang][k]}">{e(n)}</a>' for k, n in USE_CASES[lang] if k in USE_PATHS.get(lang, {}))
+    return f'  <nav class="fcol"><h2 class="fh">{e(USE_CASES_H[lang])}</h2>{links}</nav>' if links else ""
+
+
 def foot(a, lang, page="index"):
     d = L[lang]
     home = url(lang, 'index')
@@ -609,6 +624,7 @@ def foot(a, lang, page="index"):
   <div class="fbrand"><a class="brand" href="{home}"><i class="logo"></i>{e(d['brand'])}</a><p>{e(d['small'])}</p>
     <a class="cta small" href="{board(lang)}">{e(d['open'])}</a></div>
   <nav class="fcol"><h2 class="fh">{e(d['product'])}</h2><a href="{home}#features">{e(d['nav_feat'])}</a><a href="{home}#pricing">{e(d['nav_price'])}</a><a href="{home}#faq">{e(d['nav_faq'])}</a><a href="{blog_url(lang)}">{e(d['blog'])}</a></nav>
+{use_col(lang)}
   <nav class="fcol"><h2 class="fh">{e(d['company'])}</h2><a href="{url(lang, 'about')}">{e(d['about'])}</a><a href="{url(lang, 'contact')}">{e(d['contact'])}</a><a href="{url(lang, 'privacy')}">{e(d['privacy'])}</a><a href="{url(lang, 'terms')}">{e(d['terms'])}</a></nav>
   <div class="legal"><span>© 2026 {e(d['brand'])}. {e(d['rights'])}</span><span dir="ltr">{e(host)}</span></div>
 </div></footer>
@@ -969,6 +985,74 @@ def blog_index(a, lang, posts, alt_paths):
             + body + foot(a, lang, "blog"))
 
 
+def load_pages(lang):
+    """Read content/pages/<lang>/*.md: front matter, a Markdown body, then the FAQ
+    after a <!-- faq --> line as 'Q: ...' / 'A: ...' pairs."""
+    pages = []
+    folder = PAGES_DIR / lang
+    if not folder.is_dir():
+        return pages
+    for f in sorted(folder.glob("*.md")):
+        raw = f.read_text(encoding="utf8").replace("\r\n", "\n")
+        m = re.match(r"---\n(.*?)\n---\n(.*)", raw, re.S)
+        if not m:
+            raise SystemExit(f"pages/{lang}/{f.name}: missing the --- front matter block")
+        meta = {}
+        for line in m.group(1).splitlines():
+            k, _, v = line.partition(":")
+            meta[k.strip()] = v.strip()
+        for k in ("key", "title", "description", "h1", "lead", "cta", "end_h", "end_cta", "faq_h"):
+            if not meta.get(k):
+                raise SystemExit(f"pages/{lang}/{f.name}: front matter needs '{k}'")
+        body, _, faq_txt = m.group(2).partition("<!-- faq -->")
+        faq, q = [], None
+        for line in faq_txt.strip().splitlines():
+            if line.startswith("Q:"):
+                q = line[2:].strip()
+            elif line.startswith("A:") and q:
+                faq.append((q, line[2:].strip()))
+                q = None
+        pages.append(dict(meta, lang=lang, slug=f.stem, body=body, faq=faq, noads=meta.get("noads") == "yes"))
+    return pages
+
+
+def use_page(a, lang, p, alt_paths):
+    """A use-case landing page (teachers, mind maps, kids)."""
+    d = L[lang]
+    path = prefix(lang) + "/" + p["slug"] + "/"
+    link = a.domain + path
+    ld = json.dumps({"@context": "https://schema.org", "@graph": [
+        {"@type": "WebPage", "name": p["h1"], "description": p["description"], "url": link, "inLanguage": lang,
+         "isPartOf": {"@id": a.domain + "/#site"}},
+        {"@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": d["home"], "item": a.domain + url(lang, "index")},
+            {"@type": "ListItem", "position": 2, "name": p["h1"], "item": link}]},
+        {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": r}} for q, r in p["faq"]]},
+    ]}, ensure_ascii=False)
+    faq = "".join(f"<details><summary>{e(q)}</summary><p>{e(r)}</p></details>" for q, r in p["faq"])
+    body = f"""<main class="post use" style="--c:var(--m-blue)">
+<header class="p-head"><div class="wrap">
+  <nav class="crumbs" aria-label="{e(d['crumbs'])}"><a href="{url(lang, 'index')}">{e(d['home'])}</a><span aria-hidden="true">/</span><span>{e(p['h1'])}</span></nav>
+  <h1>{e(p['h1'])}</h1>
+  <p class="lead">{e(p['lead'])}</p>
+  <p><a class="cta big" href="{board(lang)}">{e(p['cta'])}{ARROW}</a></p>
+</div></header>
+<div class="wrap prose">
+{md(p['body'])}
+<h2 id="faq">{e(p['faq_h'])}</h2>
+<div class="faq">{faq}</div>
+<aside class="trynote"><h2>{e(p['end_h'])}</h2><p>{e(d['small'])}</p><a class="cta" href="{board(lang)}">{e(p['end_cta'])}{ARROW}</a></aside>
+</div>
+{'' if p['noads'] else ad(lang, 'bottom')}</main>
+<script type="application/ld+json">{ld}</script>
+"""
+    out = head(a, lang, "use", p["title"], p["description"], path=path, alt_paths=alt_paths) + body + foot(a, lang, "use")
+    if p["noads"]:
+        # site.js reads this and loads no ad code on the page (pages aimed at children)
+        out = out.replace("<html lang=", "<html data-noads lang=", 1)
+    return out
+
+
 def blog_post(a, lang, p, posts, alt_paths):
     d = L[lang]
     link = a.domain + blog_url(lang, p["slug"])
@@ -1074,6 +1158,9 @@ def main():
 </head><body></body></html>
 """ % a.domain, encoding="utf8")
 
+    use_pages = {x: load_pages(x) for x in LANGS}
+    for x in LANGS:
+        USE_PATHS[x] = {p["key"]: prefix(x) + "/" + p["slug"] + "/" for p in use_pages[x]}
     urls = [a.domain + board(x) for x in LANGS]
     for lang in LANGS:
         d = L[lang]
@@ -1111,6 +1198,15 @@ def main():
             (folder / p["slug"] / "index.html").write_text(blog_post(a, lang, p, posts, alts), encoding="utf8")
             urls.append(a.domain + blog_url(lang, p["slug"]))
 
+    # use-case landing pages
+    for lang in LANGS:
+        for p in use_pages[lang]:
+            alts = {x: USE_PATHS[x][p["key"]] for x in LANGS if p["key"] in USE_PATHS[x]}
+            folder = DIST / USE_PATHS[lang][p["key"]].strip("/")
+            folder.mkdir(parents=True)
+            (folder / "index.html").write_text(use_page(a, lang, p, alts), encoding="utf8")
+            urls.append(a.domain + USE_PATHS[lang][p["key"]])
+
     today = datetime.date.today().isoformat()
     groups = [[board(x) for x in LANGS]] + [[url(x, p) for x in LANGS] for p in ("index", "about", "contact", "privacy", "terms")]
     prio = {"index": "1.0", "board": "0.9", "about": "0.5", "contact": "0.4", "privacy": "0.3", "terms": "0.3"}
@@ -1133,6 +1229,12 @@ def main():
             links = "".join(f'\n    <xhtml:link rel="alternate" hreflang="{x}" href="{a.domain}{u}"/>' for x, u in alts.items())
             links += f'\n    <xhtml:link rel="alternate" hreflang="x-default" href="{a.domain}{alts["en"]}"/>' if "en" in alts else ""
             out.append(f'  <url>\n    <loc>{a.domain}{blog_url(lang, p["slug"])}</loc>\n    <lastmod>{p.get("updated", p["date"])}</lastmod>\n    <priority>0.7</priority>{links}\n  </url>')
+    for lang in LANGS:
+        for p in use_pages[lang]:
+            alts = {x: USE_PATHS[x][p["key"]] for x in LANGS if p["key"] in USE_PATHS[x]}
+            links = "".join(f'\n    <xhtml:link rel="alternate" hreflang="{x}" href="{a.domain}{u}"/>' for x, u in alts.items())
+            links += f'\n    <xhtml:link rel="alternate" hreflang="x-default" href="{a.domain}{alts["en"]}"/>' if "en" in alts else ""
+            out.append(f'  <url>\n    <loc>{a.domain}{USE_PATHS[lang][p["key"]]}</loc>\n    <lastmod>{today}</lastmod>\n    <priority>0.8</priority>{links}\n  </url>')
     out.append("</urlset>")
     (DIST / "sitemap.xml").write_text("\n".join(out) + "\n", encoding="utf8")
     (DIST / "robots.txt").write_text(
