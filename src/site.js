@@ -29,6 +29,18 @@ if(buy){
 var em=document.querySelectorAll('[data-email]');
 em.forEach(function(e){if(C.contactEmail)e.textContent=C.contactEmail});
 
+/* analytics: clicks on "Open a board" links and on the Pro button.
+   sw_track is defined in the page head and does nothing when analytics is off. */
+document.addEventListener('click',function(ev){
+  var a=ev.target.closest&&ev.target.closest('a');if(!a||!window.sw_track)return;
+  var where=a.closest('header')?'nav':a.closest('footer')?'footer':a.closest('.hero')?'hero':a.closest('article')?'blog':
+    ((a.closest('section[id]')||{}).id||'page');
+  try{
+    if(a.id==='buy')window.sw_track('pro_click',{cta_location:where});
+    else if(/\/board\/$/.test(a.pathname)&&a.host===location.host)window.sw_track('open_board',{cta_location:where});
+  }catch(e){}
+});
+
 /* language menu: close when clicking elsewhere or pressing Escape */
 var dd=document.querySelector('.langdd');
 if(dd){

@@ -29,6 +29,7 @@ Optional settings (add them when you have them, then rebuild and re-upload):
     --validate https://...               licence check address (see below)
     --price "$4 / month"                 price text shown next to Pro
     --free 3                             number of boards on the free plan
+    --ga4 G-XXXXXXXXXX                   turns on Google Analytics 4 (see below)
 
 The same values end up in `dist/assets/config.js`, which you can also edit by hand.
 
@@ -42,6 +43,30 @@ The same values end up in `dist/assets/config.js`, which you can also edit by ha
 - Visitors with Pro active see no ads.
 - For visitors in Europe, turn on Google's consent message in your AdSense account
   (Privacy & messaging).
+
+## Analytics (Google Analytics 4)
+
+- With no `--ga4` id, no analytics code loads at all.
+- With an id, every page and the board load GA4 with Consent Mode v2: in the
+  EEA, the UK and Switzerland storage is denied until the visitor agrees
+  (the AdSense consent message updates it), elsewhere it is granted.
+- The Privacy page gains an "Analytics" section in each language automatically.
+- Events sent: `open_board` (any link to /board/, with `cta_location`),
+  `board_create`, `board_limit_reached`, `export_png` (`method`: download or share),
+  `pro_view` and `pro_click`. Every event carries `page_lang`.
+- In GA4 Admin, mark `export_png` and `pro_click` as key events and add
+  `cta_location`, `page_lang`, `plan` and `method` as event-scoped custom dimensions.
+
+Build with all current settings:
+
+    python build.py --adsense ca-pub-4739920521831914 --ga4 G-XXXXXXXXXX
+
+## Share images
+
+`tools/make_og.py` draws the 1200x630 pictures that Facebook, X, LinkedIn and
+WhatsApp show for a shared link (`src/og/og-en.png`, `og-fr.png`, `og-ar.png`),
+using Chrome or Edge in headless mode. `build.py` copies them to
+`dist/assets/og/` and adds the og:image and Twitter card tags to every page.
 
 ## Pro
 

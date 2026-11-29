@@ -469,6 +469,63 @@ def redirect_stub(target):
             f'</head><body><a href="{target}">{target}</a></body></html>\n')
 
 
+# Countries where the visitor must agree before Google may store cookies
+# (EEA, UK, Switzerland). Elsewhere analytics runs from the first page view.
+CONSENT_REGIONS = ["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IS", "IE", "IT",
+                   "LV", "LI", "LT", "LU", "MT", "NL", "NO", "PL", "PT", "RO", "SK", "SI", "ES", "SE", "GB", "CH"]
+
+# Words for the privacy page when Google Analytics is on.
+ANALYTICS_PRIVACY = {
+    "en": ("Analytics", "We use Google Analytics to count visits and see which pages and features are used, for example how often a board is opened or exported. It records things like the pages you view, your approximate country, your device type and how you arrived. It never receives what you draw: your boards stay in your browser. In the European Economic Area, the UK and Switzerland, analytics cookies are only set after you agree. You can read how Google uses this data at policies.google.com/technologies/partner-sites."),
+    "fr": ("Mesure d’audience", "Nous utilisons Google Analytics pour compter les visites et voir quelles pages et fonctions sont utilisées, par exemple combien de fois un tableau est ouvert ou exporté. Il enregistre par exemple les pages vues, votre pays approximatif, votre type d’appareil et la façon dont vous êtes arrivé. Il ne reçoit jamais ce que vous dessinez : vos tableaux restent dans votre navigateur. Dans l’Espace économique européen, au Royaume-Uni et en Suisse, les cookies de mesure ne sont déposés qu’après votre accord. Vous pouvez lire comment Google utilise ces données sur policies.google.com/technologies/partner-sites."),
+    "ar": ("قياس الزيارات", "نستخدم Google Analytics لعدّ الزيارات ومعرفة الصفحات والمزايا الأكثر استعمالًا، مثل عدد مرات فتح لوحة أو تصديرها. يسجّل مثلًا الصفحات التي تزورها وبلدك التقريبي ونوع جهازك وطريقة وصولك إلى الموقع. لا يصله أبدًا ما ترسمه: لوحاتك تبقى في متصفحك. في المنطقة الاقتصادية الأوروبية والمملكة المتحدة وسويسرا لا تُوضع ملفات تعريف الارتباط الخاصة بالقياس إلا بعد موافقتك. يمكنك قراءة كيف تستخدم Google هذه البيانات على policies.google.com/technologies/partner-sites."),
+}
+# With analytics on, the first sentence of the Cookies section is no longer true.
+COOKIES_FIRST = {
+    "en": ("SiteWhiteboard itself does not set tracking cookies.", "SiteWhiteboard uses Google Analytics cookies to count visits (see Analytics above)."),
+    "fr": ("SiteWhiteboard ne dépose pas lui-même de cookies de suivi.", "SiteWhiteboard utilise les cookies de Google Analytics pour compter les visites (voir Mesure d’audience ci-dessus)."),
+    "ar": ("لا يضع SiteWhiteboard بنفسه ملفات تتبّع.", "يستخدم SiteWhiteboard ملفات تعريف الارتباط الخاصة بـ Google Analytics لعدّ الزيارات (انظر قياس الزيارات أعلاه)."),
+}
+
+
+def analytics(a):
+    """Google Analytics 4 with Consent Mode v2, or a do-nothing sw_track() when no --ga4 id is given.
+
+    The page address is passed to the config call here, in the <head>, because the
+    board page tidies its address bar right after loading and would otherwise drop
+    the utm_ tags before gtag.js reads them. sw_track() is the one function the
+    site and the board call for events."""
+    if not getattr(a, "ga4", ""):
+        return '<script>window.sw_track=function(){};</script>\n'
+    gid = e(a.ga4)
+    deny = json.dumps({"ad_storage": "denied", "ad_user_data": "denied", "ad_personalization": "denied",
+                       "analytics_storage": "denied", "region": CONSENT_REGIONS, "wait_for_update": 500})
+    allow = json.dumps({"ad_storage": "granted", "ad_user_data": "granted", "ad_personalization": "granted",
+                        "analytics_storage": "granted"})
+    return (f'<script async src="https://www.googletagmanager.com/gtag/js?id={gid}"></script>\n'
+            f"<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments)}}"
+            f"gtag('consent','default',{deny});gtag('consent','default',{allow});"
+            f"gtag('js',new Date());gtag('config','{gid}',{{page_location:location.href}});"
+            f"window.sw_track=function(n,p){{var o={{page_lang:document.documentElement.lang||'en'}};"
+            f"for(var k in p||{{}})o[k]=p[k];gtag('event',n,o)}};</script>\n")
+
+
+SHARE_ALT = {"en": "A mind map drawn on SiteWhiteboard, a free online whiteboard",
+             "fr": "Une carte mentale dessinée sur SiteWhiteboard, un tableau blanc en ligne gratuit",
+             "ar": "خريطة ذهنية مرسومة على SiteWhiteboard، سبورة بيضاء مجانية على الإنترنت"}
+
+
+def share_image(a, lang):
+    """og:image and Twitter card tags. The pictures come from tools/make_og.py."""
+    img = f"{a.domain}/assets/og/og-{lang}.png"
+    alt = e(SHARE_ALT[lang])
+    return (f'<meta property="og:image" content="{img}"><meta property="og:image:width" content="1200">'
+            f'<meta property="og:image:height" content="630"><meta property="og:image:type" content="image/png">'
+            f'<meta property="og:image:alt" content="{alt}">'
+            f'<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{img}">'
+            f'<meta name="twitter:image:alt" content="{alt}">')
+
+
 def head(a, lang, page, title, desc, path=None, og="website", extra="", alt_paths=None):
     """path: canonical path for a page outside the normal page set (the blog).
     alt_paths: {lang: path} for a blog page that exists in several languages; without it
@@ -499,7 +556,8 @@ def head(a, lang, page, title, desc, path=None, og="website", extra="", alt_path
 <meta name="theme-color" content="#1f5fd1">{verify}
 <meta property="og:site_name" content="SiteWhiteboard"><meta property="og:locale" content="{LOCALE[lang]}">
 <meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:type" content="{og}"><meta property="og:url" content="{a.domain}{canon}">{extra}
-<meta name="twitter:card" content="summary"><meta name="twitter:title" content="{e(title)}"><meta name="twitter:description" content="{e(desc)}">
+{share_image(a, lang)}<meta name="twitter:title" content="{e(title)}"><meta name="twitter:description" content="{e(desc)}">
+{analytics(a)}
 <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Readex+Pro:wght@400;600&family=Shantell+Sans:wght@500&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Readex+Pro:wght@400;600&family=Shantell+Sans:wght@500&display=swap"></noscript>
@@ -639,6 +697,16 @@ def mail(a):
 def doc(a, lang, page, title, body):
     d = L[lang]
     return head(a, lang, page, title + " – SiteWhiteboard", d[page + "_desc"]) + f'<main class="wrap doc">\n<h1>{e(title)}</h1>\n{body}</main>\n{ad(lang, "bottom")}' + foot(a, lang, page)
+
+
+def privacy_items(a, lang):
+    """Privacy sections, with an Analytics section after Advertising when GA4 is on."""
+    items = list(L[lang]["privacy_s"])
+    if getattr(a, "ga4", ""):
+        old, new = COOKIES_FIRST[lang]
+        items = [(h, p.replace(old, new)) for h, p in items]
+        items.insert(2, ANALYTICS_PRIVACY[lang])
+    return items
 
 
 def sections(a, lang, items):
@@ -939,6 +1007,7 @@ def main():
     ap.add_argument("--validate", default="", help="licence check endpoint (POST license_key, answers JSON with valid:true)")
     ap.add_argument("--price", default="")
     ap.add_argument("--free", type=int, default=3, help="boards on the free plan")
+    ap.add_argument("--ga4", default="", help="Google Analytics 4 measurement id, e.g. G-ABC123XYZ9 (off when empty)")
     ap.add_argument("--pinterest", default="e997d8f6ed03db332fb2cfea8dcee051",
                     help="Pinterest p:domain_verify token for claiming the site")
     a = ap.parse_args()
@@ -958,14 +1027,21 @@ def main():
     (DIST / "assets/app.css").write_text(tokens + (SRC / "app.body.css").read_text(encoding="utf8"), encoding="utf8")
     for f in ("app.js", "site.js", "icon.svg"):
         shutil.copy(SRC / f, DIST / "assets" / f)
+    # share images for links posted on social networks (made by tools/make_og.py)
+    (DIST / "assets/og").mkdir()
+    for f in sorted((SRC / "og").glob("og-*.png")):
+        shutil.copy(f, DIST / "assets/og" / f.name)
     cfg = {"adsenseClient": a.adsense, "adSlots": {"top": a.slot_top, "middle": a.slot_middle, "bottom": a.slot_bottom},
            "proCheckoutUrl": a.checkout, "licenseValidateUrl": a.validate, "proPrice": a.price,
-           "freeBoardLimit": a.free, "contactEmail": a.email}
+           "freeBoardLimit": a.free, "contactEmail": a.email, "ga4": a.ga4}
     (DIST / "assets/config.js").write_text("window.FELT_CONFIG=" + json.dumps(cfg, ensure_ascii=False, indent=2) + ";\n", encoding="utf8")
     app = (SRC / "app.html").read_text(encoding="utf8")
     for lang in LANGS:
         page = (app.replace('<html lang="en">', f'<html lang="{lang}" dir="{"rtl" if lang == "ar" else "ltr"}">')
                    .replace("[[canonical]]", a.domain + board(lang))
+                   .replace("[[social]]", f'<meta property="og:locale" content="{LOCALE[lang]}">' + share_image(a, lang)
+                            + '<meta name="twitter:title" content="[[title]]"><meta name="twitter:description" content="[[desc]]">')
+                   .replace("[[analytics]]", analytics(a))
                    .replace("[[title]]", e(L[lang]["board_title"])).replace("[[desc]]", e(L[lang]["board_desc"]))
                    .replace("[[alternates]]", "".join(f'<link rel="alternate" hreflang="{x}" href="{a.domain}{board(x)}">' for x in LANGS)))
         (DIST / board(lang).strip("/")).mkdir(parents=True, exist_ok=True)
@@ -984,7 +1060,7 @@ def main():
         base = DIST / lang if lang != "en" else DIST
         base.mkdir(exist_ok=True)
         pages = {"index": landing(a, lang), "about": about(a, lang), "contact": contact(a, lang),
-                 "privacy": doc(a, lang, "privacy", d["privacy_t"], sections(a, lang, d["privacy_s"])),
+                 "privacy": doc(a, lang, "privacy", d["privacy_t"], sections(a, lang, privacy_items(a, lang))),
                  "terms": doc(a, lang, "terms", d["terms_t"], sections(a, lang, d["terms_s"]))}
         for name, text in pages.items():
             if name == "index":
@@ -1047,7 +1123,7 @@ def main():
         (DIST / "ads.txt").write_text(f"google.com, {a.adsense.replace('ca-', '')}, DIRECT, f08c47fec0942fa0\n", encoding="utf8")
     # version the css/js links so browsers never mix new pages with an old cached stylesheet
     import hashlib
-    ver = hashlib.md5(b"".join(p.read_bytes() for p in sorted((DIST / "assets").iterdir()))).hexdigest()[:8]
+    ver = hashlib.md5(b"".join(p.read_bytes() for p in sorted((DIST / "assets").rglob("*")) if p.is_file())).hexdigest()[:8]
     for p in DIST.rglob("*.html"):
         p.write_text(re.sub(r'(/assets/[\w.]+\.(?:css|js))"', r'\1?v=' + ver + '"', p.read_text(encoding="utf8")), encoding="utf8")
     print("Built", len(urls), "pages into", DIST)

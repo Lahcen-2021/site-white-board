@@ -1,6 +1,8 @@
 (function(){
 'use strict';
 const C=window.FELT_CONFIG||{};
+/* analytics events: sw_track is defined in the page head, and does nothing when analytics is off */
+const track=(n,p)=>{try{window.sw_track&&window.sw_track(n,p)}catch(e){}};
 const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
 const LS={
   get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},
@@ -362,8 +364,9 @@ function download(blob,name){
 }
 $('#bname').addEventListener('click',()=>{const p=$('#boardsPop');p.hidden=!p.hidden;closePops(p);if(!p.hidden)listBoards()});
 $('#bnew').addEventListener('click',()=>{
-  if(!pro&&index.length>=FREE){toast(tr('limit',{n:FREE}));openPro();return}
+  if(!pro&&index.length>=FREE){track('board_limit_reached',{board_count:index.length});toast(tr('limit',{n:FREE}));openPro();return}
   const id=newBoard(tr('untitled'));openBoard(id);$('#boardsPop').hidden=true;
+  track('board_create',{board_count:index.length,plan:pro?'pro':'free'});
 });
 $('#bbackup').addEventListener('click',()=>{
   if(!pro){toast(tr('needPro'));openPro();return}
@@ -399,7 +402,8 @@ async function checkKey(key){
   const r=await fetch(C.licenseValidateUrl,{method:'POST',headers:{'Accept':'application/json','Content-Type':'application/x-www-form-urlencoded'},body:'license_key='+encodeURIComponent(key)});
   const j=await r.json();return !!(j&&j.valid===true);
 }
-$('#pro').addEventListener('click',()=>{const p=$('#proPop');if(p.hidden){closePops();openPro()}else p.hidden=true});
+$('#pro').addEventListener('click',()=>{const p=$('#proPop');if(p.hidden){closePops();openPro();track('pro_view',{cta_location:'board_toolbar'})}else p.hidden=true});
+$('#buy').addEventListener('click',()=>track('pro_click',{cta_location:'board'}));
 $('#proClose').addEventListener('click',()=>{$('#proPop').hidden=true});
 $('#proOff').addEventListener('click',()=>{pro=null;LS.del('fb:pro');proUi()});
 $('#act').addEventListener('click',async()=>{
@@ -829,7 +833,8 @@ function exportBlob(cb){
   if(!pro){x.font=font(13);x.fillStyle=P.muted;x.textAlign='right';x.textBaseline='alphabetic';x.fillText(tr('wm'),x1-12,y1-12)}
   c.toBlob(blob=>{if(blob)cb(blob)},'image/png');
 }
-const savePng=()=>exportBlob(b=>{download(b,'sitewhiteboard.png');toast(tr('exported'))});
+const exported=method=>track('export_png',{method:method,board_count:index.length,plan:pro?'pro':'free'});
+const savePng=()=>exportBlob(b=>{download(b,'sitewhiteboard.png');toast(tr('exported'));exported('download')});
 $('#export').addEventListener('click',savePng);
 
 /* ---------- share and user menu ---------- */
@@ -840,6 +845,7 @@ $('#shDl').addEventListener('click',()=>{savePng();closePops()});
 $('#shImg').addEventListener('click',()=>exportBlob(async b=>{
   closePops();
   const f=new File([b],'sitewhiteboard.png',{type:'image/png'});
+  exported('share');
   try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:(meta()||{}).name||'SiteWhiteboard'});return}}
   catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.write([new ClipboardItem({'image/png':b})]);toast(tr('copied'))}
