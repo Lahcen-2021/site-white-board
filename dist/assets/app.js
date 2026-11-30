@@ -862,7 +862,12 @@ index=LS.get('fb:boards',[]);if(!Array.isArray(index))index=[];
 index=index.filter(b=>b&&typeof b.id==='string');
 if(!index.length)newBoard(tr('firstBoard'),welcome());
 const want=location.hash.slice(1)||LS.get('fb:last','');
-try{if(location.search||location.hash||location.pathname!==boardPath(lang))history.replaceState(null,'',boardPath(lang))}catch(e){}
+/* tidy the address bar, but keep utm_ tags so analytics can still credit the visit to its campaign */
+try{
+  const utm=new URLSearchParams();for(const [k,v] of new URLSearchParams(location.search))if(k.startsWith('utm_'))utm.set(k,v);
+  const clean=boardPath(lang)+(utm.toString()?'?'+utm:'');
+  if(location.hash||location.pathname+location.search!==clean)history.replaceState(null,'',clean);
+}catch(e){}
 openBoard(index.some(b=>b.id===want)?want:index[0].id);
 new ResizeObserver(resize).observe(wrap);resize();
 /* fonts arrive after the first paint: redraw the board text once the handwriting font is in */
