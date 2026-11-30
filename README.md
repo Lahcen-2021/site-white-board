@@ -29,7 +29,7 @@ Optional settings (add them when you have them, then rebuild and re-upload):
     --validate https://...               licence check address (see below)
     --price "$4 / month"                 price text shown next to Pro
     --free 3                             number of boards on the free plan
-    --gtm GTM-MQXWNHHN                   loads Google Tag Manager (see below)
+    --gtm GTM-5DTJG4Z4                   loads Google Tag Manager (see below)
     --ga4 G-XXXXXXXXXX                   Google Analytics 4 directly, without GTM
 
 The same values end up in `dist/assets/config.js`, which you can also edit by hand.
@@ -60,7 +60,7 @@ The same values end up in `dist/assets/config.js`, which you can also edit by ha
 
 Build with all current settings (GTM; GA4 is configured inside GTM):
 
-    python build.py --adsense ca-pub-4739920521831914 --gtm GTM-MQXWNHHN
+    python build.py --adsense ca-pub-4739920521831914 --gtm GTM-5DTJG4Z4
 
 With `--gtm`, the same consent defaults load first, then the container. Events
 arrive in the dataLayer as `{event: 'export_png', page_lang, ...}`, so each needs a
