@@ -9,7 +9,7 @@ window.FELT_CONFIG={
   "licenseValidateUrl": "",
   "proPrice": "",
   "freeBoardLimit": 3,
-  "contactEmail": "contact@sitewhiteboard.com",
+  "contactEmail": "sitewhiteboard.com@gmail.com",
   "ga4": "",
   "gtm": "GTM-5DTJG4Z4"
 };

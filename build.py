@@ -1136,7 +1136,7 @@ def main():
     ap.add_argument("--domain", default="https://www.sitewhiteboard.com", help="site address, no trailing slash")
     ap.add_argument("--adsense", default="", help="AdSense publisher id, e.g. ca-pub-1234567890123456")
     ap.add_argument("--slot-top", default=""); ap.add_argument("--slot-middle", default=""); ap.add_argument("--slot-bottom", default="")
-    ap.add_argument("--email", default="")
+    ap.add_argument("--email", default="sitewhiteboard.com@gmail.com", help="contact address shown on the site")
     ap.add_argument("--checkout", default="", help="payment page for Pro")
     ap.add_argument("--validate", default="", help="licence check endpoint (POST license_key, answers JSON with valid:true)")
     ap.add_argument("--price", default="")
