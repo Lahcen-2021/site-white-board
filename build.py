@@ -291,8 +291,8 @@ SEO = {
   board_title="Tableau blanc en ligne gratuit – Dessinez | SiteWhiteboard",
   board_desc="Dessinez sur un tableau blanc en ligne gratuit : marqueurs, post-it, formes et flèches. Sans inscription, sur téléphone, tablette et ordinateur."),
 "ar": dict(
-  title="سبورة بيضاء أونلاين مجانية بدون تسجيل | SiteWhiteboard",
-  desc="سبورة بيضاء أونلاين مجانية تفتح بنقرة واحدة. سبورة إلكترونية بأقلام وأوراق لاصقة وأشكال وأسهم للمراجعة والتدريس والأطفال والاجتماعات. بدون حساب وبدون تثبيت.",
+  title="السبورة البيضاء أونلاين مجانية بدون تسجيل وبدون تحميل | SiteWhiteboard",
+  desc="رابط السبورة البيضاء بدون تحميل: موقع سبورة بيضاء للكتابة والرسم أونلاين مجانًا، بأقلام وأوراق لاصقة وأشكال وأسهم للمراجعة والتدريس. بدون تسجيل وبدون تثبيت.",
   h1a="سبورة بيضاء أونلاين مجانية لكي ", h1b="تبدأ الرسم", h1c=".",
   feat_h="كل ما تحتاجه في سبورة إلكترونية",
   uses_h="سبورة أونلاين للمراجعة والتدريس والعمل",
