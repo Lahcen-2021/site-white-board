@@ -1,17 +1,21 @@
 ---
 title: How to study with a whiteboard: 7 techniques that work
-seo_title: How to Study With a Whiteboard: 7 Proven Revision Techniques
-description: Seven study techniques that work on a whiteboard, including active recall, blurting, the Feynman technique, spaced repetition and mind maps, with examples.
+seo_title: Whiteboard Study Method: How to Study With a Whiteboard (7 Techniques)
+description: The whiteboard study method explained: 7 techniques including blurting, active recall, the Feynman technique and mind maps, plus a free online whiteboard to practise on.
 date: 2026-11-20
 category: Study
 key: study-techniques-whiteboard
 order: 9
-keywords: white board for study, whiteboard study techniques, study with whiteboard, revision techniques, active recall, blurting method
+keywords: whiteboard study method, whiteboard method studying, white board study method, how to use a whiteboard to study, whiteboard study techniques, active recall, blurting method
 ---
 
 Rereading notes feels like studying, but it is one of the weakest ways to learn. You recognise the material, so it feels familiar, and familiar feels like knowing. Then the exam asks you to produce the answer from memory and it is not there.
 
 A whiteboard pushes you into the methods that actually work, because a blank board asks you to produce something. Here are seven techniques, why they work, and how to use each one on an online whiteboard.
+
+## What is the whiteboard study method?
+
+The whiteboard study method means learning by writing and drawing a topic from memory on a blank board, instead of rereading notes. You blurt out everything you remember, check it against your notes, fix the gaps in a second colour, and repeat until you can reproduce the whole topic without help. The seven techniques below are the whiteboard method for studying, step by step, and each one works on a free online whiteboard with no sign-up.
 
 ## Why a whiteboard helps you study
 
